@@ -1,0 +1,31 @@
+# Gradle & Android Studio
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+
+# Signing & Secrets
+*.jks
+*.keystore
+keystore/
+keystore.properties
+.env
+backend/.env
+
+# Build outputs & binaries
+*.apk
+*.aab
+
+# Separate Backend Repository
+backend/
+
+# Offline LLM Artifacts (never commit multi-GB binaries)
+*.litertlm
+*.tflite
+*.task
+*.bin
+*.gguf

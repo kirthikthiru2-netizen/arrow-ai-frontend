@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Outer dark rounded emblem -->
+    <path
+        android:pathData="M18,4 L46,4 A14,14 0 0 1 60,18 L60,46 A14,14 0 0 1 46,60 L18,60 A14,14 0 0 1 4,46 L4,18 A14,14 0 0 1 18,4 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#388B35FF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="4"
+                android:startY="4"
+                android:endX="60"
+                android:endY="60"
+                android:type="linear">
+                <item android:color="#19162B" android:offset="0" />
+                <item android:color="#0C0D16" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Forward precision Arrow prism -->
+    <path
+        android:pathData="M16,45 L32,14 L48,45 L36.5,39.5 L32,30 L27.5,39.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="16"
+                android:startY="45"
+                android:endX="48"
+                android:endY="14"
+                android:type="linear">
+                <item android:color="#8B35FF" android:offset="0" />
+                <item android:color="#00D9FF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Core velocity spark -->
+    <path
+        android:fillColor="#F5F5FA"
+        android:pathData="M32,35.5 L35,44.5 L32,42.5 L29,44.5 Z" />
+</vector>

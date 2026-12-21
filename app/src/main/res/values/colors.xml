@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core Brand Palette -->
+    <color name="arrow_background">#050509</color>
+    <color name="arrow_background_secondary">#10101A</color>
+    <color name="arrow_card_background">#151522</color>
+    <color name="arrow_card_elevated">#1C1C2E</color>
+
+    <!-- Accents -->
+    <color name="arrow_purple">#8B35FF</color>
+    <color name="arrow_purple_dim">#338B35FF</color>
+    <color name="arrow_cyan">#00D9FF</color>
+    <color name="arrow_cyan_dim">#2600D9FF</color>
+
+    <!-- Typography -->
+    <color name="arrow_text_primary">#F5F5FA</color>
+    <color name="arrow_text_secondary">#9292A8</color>
+    <color name="arrow_text_muted">#62627A</color>
+
+    <!-- Status -->
+    <color name="arrow_success">#00E58A</color>
+    <color name="arrow_success_dim">#2200E58A</color>
+    <color name="arrow_warning">#FFB020</color>
+    <color name="arrow_error">#FF5252</color>
+    <color name="arrow_error_dim">#22FF5252</color>
+
+    <!-- Subtle Glass Borders & Dividers -->
+    <color name="arrow_glass_surface">#CC151522</color>
+    <color name="arrow_glass_stroke">#1CF5F5FA</color>
+    <color name="arrow_divider">#14F5F5FA</color>
+    <color name="arrow_user_bubble">#231A3A</color>
+    <color name="arrow_user_bubble_stroke">#4D8B35FF</color>
+    <color name="arrow_code_bg">#0C0C14</color>
+</resources>

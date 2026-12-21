@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/arrow_background_secondary"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="24dp">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_pill_status" />
+
+    <TextView
+        style="@style/ArrowTextTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/model_selector_title"
+        android:textSize="19sp" />
+
+    <TextView
+        style="@style/ArrowTextSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/model_selector_subtitle"
+        android:textSize="13sp" />
+
+    <TextView
+        style="@style/ArrowTextSectionHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Routing Mode" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chipGroupMode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipModeAuto"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/mode_auto"
+            android:textColor="@color/arrow_text_primary"
+            app:chipBackgroundColor="@color/arrow_card_background"
+            app:chipStrokeColor="@color/arrow_purple" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipModeOnline"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/mode_online"
+            android:textColor="@color/arrow_text_primary"
+            app:chipBackgroundColor="@color/arrow_card_background"
+            app:chipStrokeColor="@color/arrow_success" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipModeOffline"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/mode_offline"
+            android:textColor="@color/arrow_text_primary"
+            app:chipBackgroundColor="@color/arrow_card_background"
+            app:chipStrokeColor="@color/arrow_cyan" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <TextView
+        style="@style/ArrowTextSectionHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Online Model (Groq)" />
+
+    <RadioGroup
+        android:id="@+id/rgOnlineModels"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" />
+
+    <TextView
+        style="@style/ArrowTextSectionHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Offline Model (LiteRT-LM)" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_glass_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="Gemma 4 E4B-it (.litertlm)"
+                android:textColor="@color/arrow_text_primary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvOfflineStatusSheet"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Checking device compatibility..."
+                android:textColor="@color/arrow_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnSheetUnloadOffline"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/action_unload_model"
+            android:textColor="@color/arrow_cyan"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</LinearLayout>

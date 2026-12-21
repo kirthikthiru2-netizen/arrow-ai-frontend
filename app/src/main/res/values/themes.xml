@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ArrowAI" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/arrow_purple</item>
+        <item name="colorOnPrimary">@color/arrow_text_primary</item>
+        <item name="colorSecondary">@color/arrow_cyan</item>
+        <item name="colorOnSecondary">@color/arrow_background</item>
+        <item name="android:colorBackground">@color/arrow_background</item>
+        <item name="colorSurface">@color/arrow_background_secondary</item>
+        <item name="colorSurfaceVariant">@color/arrow_card_background</item>
+        <item name="colorOnSurface">@color/arrow_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/arrow_text_secondary</item>
+        <item name="colorError">@color/arrow_error</item>
+
+        <item name="android:windowBackground">@color/arrow_background</item>
+        <item name="android:statusBarColor">@color/arrow_background</item>
+        <item name="android:navigationBarColor">@color/arrow_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="Theme.ArrowAI.CyanAccent" parent="Theme.ArrowAI">
+        <item name="colorPrimary">@color/arrow_cyan</item>
+        <item name="colorOnPrimary">@color/arrow_background</item>
+    </style>
+
+    <style name="ArrowTextTitle">
+        <item name="android:textColor">@color/arrow_text_primary</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="ArrowTextSubtitle">
+        <item name="android:textColor">@color/arrow_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingMultiplier">1.25</item>
+    </style>
+
+    <style name="ArrowTextSectionHeader">
+        <item name="android:textColor">@color/arrow_text_secondary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+</resources>
