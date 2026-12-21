@@ -2,6 +2,7 @@ package com.arrowai.app.data.local;
 
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
@@ -30,9 +31,11 @@ public class MessageEntity {
     public String sourceMode;
     public String attachmentName;
     public String attachmentContent;
+    public String attachmentPath;
     public long createdAt;
     public boolean bookmarked;
 
+    @Ignore
     public MessageEntity(
             long conversationId,
             String role,
@@ -44,6 +47,22 @@ public class MessageEntity {
             long createdAt,
             boolean bookmarked
     ) {
+        this(conversationId, role, content, modelUsed, sourceMode,
+                attachmentName, attachmentContent, null, createdAt, bookmarked);
+    }
+
+    public MessageEntity(
+            long conversationId,
+            String role,
+            String content,
+            String modelUsed,
+            String sourceMode,
+            String attachmentName,
+            String attachmentContent,
+            String attachmentPath,
+            long createdAt,
+            boolean bookmarked
+    ) {
         this.conversationId = conversationId;
         this.role = role;
         this.content = content;
@@ -51,6 +70,7 @@ public class MessageEntity {
         this.sourceMode = sourceMode;
         this.attachmentName = attachmentName;
         this.attachmentContent = attachmentContent;
+        this.attachmentPath = attachmentPath;
         this.createdAt = createdAt;
         this.bookmarked = bookmarked;
     }

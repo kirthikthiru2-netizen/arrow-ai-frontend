@@ -24,5 +24,16 @@ public interface AiEngine {
             GenerationCallback callback
     );
 
+    default void generateResponse(
+            List<ChatMessage> conversationHistory,
+            String userPrompt,
+            String attachmentName,
+            String attachmentContent,
+            String attachmentImagePath,
+            GenerationCallback callback
+    ) {
+        generateResponse(conversationHistory, userPrompt, attachmentName, attachmentContent, callback);
+    }
+
     void stopGeneration();
 }

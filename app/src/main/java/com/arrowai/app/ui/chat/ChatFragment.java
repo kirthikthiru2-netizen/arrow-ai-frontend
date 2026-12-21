@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -137,7 +138,7 @@ public class ChatFragment extends Fragment implements ChatMessageAdapter.Message
         });
 
         binding.btnAttach.setOnClickListener(v ->
-                documentPickerLauncher.launch(new String[]{"text/*", "application/json", "application/xml", "*/*"}));
+                documentPickerLauncher.launch(new String[]{"image/*", "text/*", "application/json", "*/*"}));
 
         binding.btnMic.setOnClickListener(v -> {
             // Interrupt ongoing TTS speech before listening
@@ -176,7 +177,7 @@ public class ChatFragment extends Fragment implements ChatMessageAdapter.Message
             AttachmentHelper.AttachmentData data = AttachmentHelper.readFromUri(appContext, uri);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (data != null && isAdded()) {
-                    viewModel.setPendingAttachment(data.displayName, data.extractedText);
+                    viewModel.setPendingAttachment(data.displayName, data.extractedText, data.imagePath);
                     Toast.makeText(requireContext(),
                             getString(R.string.attachment_added) + ": " + data.displayName,
                             Toast.LENGTH_SHORT).show();
@@ -215,6 +216,25 @@ public class ChatFragment extends Fragment implements ChatMessageAdapter.Message
             }
         });
 
+        viewModel.getPendingAttachmentPath().observe(getViewLifecycleOwner(), imagePath -> {
+            if (AttachmentHelper.isImagePath(imagePath)) {
+                AppExecutors.getInstance().diskIo().execute(() -> {
+                    Bitmap thumb = AttachmentHelper.decodeThumbnail(imagePath, 128);
+                    AppExecutors.getInstance().mainThread().execute(() -> {
+                        if (binding != null && thumb != null) {
+                            binding.ivAttachmentThumb.setVisibility(View.VISIBLE);
+                            binding.ivAttachmentThumb.setImageBitmap(thumb);
+                            binding.ivAttachmentIcon.setVisibility(View.GONE);
+                        }
+                    });
+                });
+            } else {
+                binding.ivAttachmentThumb.setVisibility(View.GONE);
+                binding.ivAttachmentThumb.setImageDrawable(null);
+                binding.ivAttachmentIcon.setVisibility(View.VISIBLE);
+            }
+        });
+
         viewModel.getModelBanner().observe(getViewLifecycleOwner(), bannerText -> {
             if (bannerText == null || bannerText.isEmpty()) {
                 binding.llModelBanner.setVisibility(View.GONE);
@@ -234,7 +254,10 @@ public class ChatFragment extends Fragment implements ChatMessageAdapter.Message
     }
 
     private void beginVoiceRecognition() {
-        voiceInputManager.startListening(preferences.getVoiceLanguage(), new VoiceInputManager.Callback() {
+        ArrowApplication app = (ArrowApplication) requireActivity().getApplication();
+        boolean preferOffline = PreferencesManager.MODE_OFFLINE.equals(preferences.getRoutingMode())
+                || !app.getNetworkMonitor().isInternetCurrentlyAvailable();
+        voiceInputManager.startListening(preferences.getVoiceLanguage(), preferOffline, new VoiceInputManager.Callback() {
             @Override
             public void onListeningStarted() {
                 if (binding != null) {

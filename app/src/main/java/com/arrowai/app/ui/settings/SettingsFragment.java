@@ -20,6 +20,7 @@ import com.arrowai.app.data.local.PreferencesManager;
 import com.arrowai.app.databinding.FragmentSettingsBinding;
 import com.arrowai.app.ui.chat.ChatViewModel;
 import com.arrowai.app.ui.library.LibraryViewModel;
+import com.arrowai.app.voice.VoiceInputManager;
 import com.arrowai.app.voice.VoiceOutputManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -80,6 +81,7 @@ public class SettingsFragment extends Fragment {
 
         binding.tvOnlineModelValue.setText(prefs.getSelectedOnlineModel());
         binding.etBackendUrl.setText(prefs.getBackendUrl());
+        binding.etProxyAuthToken.setText(prefs.getProxyAuthToken());
         binding.tvAcceleratorValue.setText(prefs.getOfflineAccelerator());
 
         binding.switchVoiceResponses.setChecked(prefs.isVoiceResponsesEnabled());
@@ -89,6 +91,7 @@ public class SettingsFragment extends Fragment {
         binding.tvVoiceLanguageValue.setText(prefs.getVoiceLanguage());
         String voiceName = prefs.getVoiceName();
         binding.tvVoiceProfileValue.setText(voiceName.isEmpty() ? "System Default" : voiceName);
+        updateVoiceOfflineSummary();
 
         binding.switchDarkTheme.setChecked(prefs.isDarkThemeEnabled());
         binding.tvAccentValue.setText(
@@ -137,8 +140,12 @@ public class SettingsFragment extends Fragment {
                 Toast.makeText(requireContext(), "Enter a valid http:// or https:// proxy URL", Toast.LENGTH_SHORT).show();
                 return;
             }
+            String token = binding.etProxyAuthToken.getText() == null
+                    ? ""
+                    : binding.etProxyAuthToken.getText().toString().trim();
             prefs.setBackendUrl(url);
-            Toast.makeText(requireContext(), "Backend URL saved", Toast.LENGTH_SHORT).show();
+            prefs.setProxyAuthToken(token);
+            Toast.makeText(requireContext(), "Proxy configuration saved", Toast.LENGTH_SHORT).show();
         });
 
         binding.btnTestConnection.setOnClickListener(v -> settingsViewModel.testProxyConnection());
@@ -186,6 +193,7 @@ public class SettingsFragment extends Fragment {
                             prefs.setVoiceLanguage(VOICE_LOCALES[which]);
                             ((ArrowApplication) requireActivity().getApplication()).getVoiceOutputManager().applyPreferences();
                             binding.tvVoiceLanguageValue.setText(VOICE_LOCALES[which]);
+                            updateVoiceOfflineSummary();
                         })
                         .show());
 
@@ -197,12 +205,14 @@ public class SettingsFragment extends Fragment {
                 return;
             }
             String[] choices = voices.toArray(new String[0]);
+            String[] labels = ttsMgr.getVoiceDisplayLabels(voices).toArray(new String[0]);
             new MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Select TTS Voice")
-                    .setItems(choices, (dialog, which) -> {
+                    .setItems(labels, (dialog, which) -> {
                         prefs.setVoiceName(choices[which]);
                         ttsMgr.applyPreferences();
                         binding.tvVoiceProfileValue.setText(choices[which]);
+                        updateVoiceOfflineSummary();
                     })
                     .show();
         });
@@ -300,6 +310,15 @@ public class SettingsFragment extends Fragment {
         });
 
         settingsViewModel.refreshOfflineStatus();
+    }
+
+    private void updateVoiceOfflineSummary() {
+        if (binding == null || getContext() == null) {
+            return;
+        }
+        VoiceInputManager stt = new VoiceInputManager(requireContext());
+        VoiceOutputManager tts = ((ArrowApplication) requireActivity().getApplication()).getVoiceOutputManager();
+        binding.tvVoiceOfflineStatus.setText(stt.getOfflineCapabilitySummary() + "\n" + tts.getOfflineVoiceSummary());
     }
 
     @Override

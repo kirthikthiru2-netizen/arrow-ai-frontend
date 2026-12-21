@@ -16,6 +16,7 @@ public class ChatMessage {
     private String sourceMode;
     private String attachmentName;
     private String attachmentContent;
+    private String attachmentPath;
     private long createdAt;
     private boolean streaming;
     private boolean bookmarked;
@@ -33,6 +34,24 @@ public class ChatMessage {
             boolean streaming,
             boolean bookmarked
     ) {
+        this(id, conversationId, role, content, modelUsed, sourceMode,
+                attachmentName, attachmentContent, null, createdAt, streaming, bookmarked);
+    }
+
+    public ChatMessage(
+            long id,
+            long conversationId,
+            String role,
+            String content,
+            String modelUsed,
+            String sourceMode,
+            String attachmentName,
+            String attachmentContent,
+            String attachmentPath,
+            long createdAt,
+            boolean streaming,
+            boolean bookmarked
+    ) {
         this.id = id;
         this.conversationId = conversationId;
         this.role = role;
@@ -41,6 +60,7 @@ public class ChatMessage {
         this.sourceMode = sourceMode;
         this.attachmentName = attachmentName;
         this.attachmentContent = attachmentContent;
+        this.attachmentPath = attachmentPath;
         this.createdAt = createdAt;
         this.streaming = streaming;
         this.bookmarked = bookmarked;
@@ -96,6 +116,10 @@ public class ChatMessage {
 
     public String getAttachmentContent() {
         return attachmentContent;
+    }
+
+    public String getAttachmentPath() {
+        return attachmentPath;
     }
 
     public long getCreatedAt() {

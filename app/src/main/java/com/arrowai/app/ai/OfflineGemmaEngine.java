@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 
 import com.arrowai.app.data.local.PreferencesManager;
 import com.arrowai.app.data.remote.ModelDownloadManager;
+import com.arrowai.app.ui.chat.AttachmentHelper;
 import com.arrowai.app.ui.chat.ChatMessage;
 import com.arrowai.app.util.AppExecutors;
 import com.google.ai.edge.litertlm.Backend;
@@ -27,7 +28,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Native on-device Gemma 4 E4B-it inference engine powered by Google LiteRT-LM.
+ * Native on-device Gemma 4 E4B-it inference engine powered by Google LiteRT-LM (text + multimodal vision).
  */
 public class OfflineGemmaEngine implements AiEngine {
 
@@ -48,6 +49,7 @@ public class OfflineGemmaEngine implements AiEngine {
     private Engine engine;
     private Conversation activeConversation;
     private String loadedAccelerator = "";
+    private boolean loadedWithVision = false;
     private final AtomicBoolean generating = new AtomicBoolean(false);
     private volatile boolean stopRequested = false;
     private ModelStateListener stateListener;
@@ -95,6 +97,18 @@ public class OfflineGemmaEngine implements AiEngine {
             String attachmentContent,
             GenerationCallback callback
     ) {
+        generateResponse(conversationHistory, userPrompt, attachmentName, attachmentContent, null, callback);
+    }
+
+    @Override
+    public void generateResponse(
+            List<ChatMessage> conversationHistory,
+            String userPrompt,
+            String attachmentName,
+            String attachmentContent,
+            String attachmentImagePath,
+            GenerationCallback callback
+    ) {
         stopRequested = false;
         executors.inference().execute(() -> {
             DeviceCompatibilityChecker.Report report = DeviceCompatibilityChecker.evaluate(appContext);
@@ -107,8 +121,11 @@ public class OfflineGemmaEngine implements AiEngine {
                 return;
             }
 
+            byte[] currentImageBytes = AttachmentHelper.readImageBytes(attachmentImagePath);
+            boolean needsVision = currentImageBytes != null && currentImageBytes.length > 0;
+
             try {
-                if (!ensureEngineLoaded(callback)) {
+                if (!ensureEngineLoaded(callback, needsVision)) {
                     return;
                 }
                 if (stopRequested) {
@@ -116,7 +133,9 @@ public class OfflineGemmaEngine implements AiEngine {
                     return;
                 }
 
-                callback.onStatusChanged("Preparing Gemma 4 E4B-it context…");
+                callback.onStatusChanged(needsVision
+                        ? "Preparing Gemma 4 E4B-it multimodal vision context…"
+                        : "Preparing Gemma 4 E4B-it context…");
                 closeActiveConversation();
 
                 List<Message> initialMessages = buildLiteRtHistory(conversationHistory);
@@ -129,8 +148,14 @@ public class OfflineGemmaEngine implements AiEngine {
                 activeConversation = engine.createConversation(convConfig);
 
                 String fullPrompt = userPrompt == null ? "" : userPrompt.trim();
-                if (attachmentName != null && attachmentContent != null && !attachmentContent.isEmpty()) {
+                if (currentImageBytes == null
+                        && attachmentName != null
+                        && attachmentContent != null
+                        && !attachmentContent.isEmpty()) {
                     fullPrompt = fullPrompt + "\n\n[Attached " + attachmentName + "]:\n" + attachmentContent;
+                }
+                if (fullPrompt.isEmpty() && currentImageBytes != null) {
+                    fullPrompt = "Describe and analyze this image.";
                 }
 
                 generating.set(true);
@@ -140,7 +165,7 @@ public class OfflineGemmaEngine implements AiEngine {
                 CountDownLatch doneLatch = new CountDownLatch(1);
                 final Throwable[] streamFailure = new Throwable[1];
 
-                activeConversation.sendMessageStream(fullPrompt, new MessageCallback() {
+                MessageCallback streamCallback = new MessageCallback() {
                     @Override
                     public void onMessage(@NonNull Message message) {
                         if (stopRequested) {
@@ -163,7 +188,16 @@ public class OfflineGemmaEngine implements AiEngine {
                         streamFailure[0] = throwable;
                         doneLatch.countDown();
                     }
-                });
+                };
+
+                if (currentImageBytes != null) {
+                    List<Content> parts = new ArrayList<>();
+                    parts.add(new Content.ImageBytes(currentImageBytes));
+                    parts.add(new Content.Text(fullPrompt));
+                    activeConversation.sendMessageStream(Contents.Companion.of(parts), streamCallback);
+                } else {
+                    activeConversation.sendMessageStream(fullPrompt, streamCallback);
+                }
 
                 doneLatch.await();
                 generating.set(false);
@@ -220,6 +254,7 @@ public class OfflineGemmaEngine implements AiEngine {
             engine = null;
         }
         loadedAccelerator = "";
+        loadedWithVision = false;
         notifyState(false, "Model unloaded from RAM");
     }
 
@@ -233,25 +268,27 @@ public class OfflineGemmaEngine implements AiEngine {
         }
     }
 
-    private boolean ensureEngineLoaded(GenerationCallback callback) {
+    private boolean ensureEngineLoaded(GenerationCallback callback, boolean needsVision) {
         String desiredAccel = preferences.getOfflineAccelerator();
-        if (engine != null && engine.isInitialized() && desiredAccel.equals(loadedAccelerator)) {
+        boolean visionSatisfied = !needsVision || loadedWithVision;
+        if (engine != null && engine.isInitialized() && desiredAccel.equals(loadedAccelerator) && visionSatisfied) {
             return true;
         }
         unloadModelSync();
 
         File modelFile = downloadManager.getModelFile();
-        callback.onStatusChanged("Loading Gemma 4 E4B-it (" + desiredAccel + ") into memory…");
+        callback.onStatusChanged("Loading Gemma 4 E4B-it (" + desiredAccel + (needsVision ? " + Vision" : "") + ") into memory…");
 
         Backend primaryBackend = resolveBackend(desiredAccel);
+        Backend visionBackend = needsVision ? new Backend.CPU() : null;
         try {
-            initializeWithBackend(modelFile.getAbsolutePath(), primaryBackend, desiredAccel);
+            initializeWithBackend(modelFile.getAbsolutePath(), primaryBackend, visionBackend, desiredAccel, needsVision);
             return true;
         } catch (Throwable primaryErr) {
             if (!"CPU".equals(desiredAccel)) {
                 callback.onStatusChanged("Accelerator " + desiredAccel + " unavailable, falling back to CPU…");
                 try {
-                    initializeWithBackend(modelFile.getAbsolutePath(), new Backend.CPU(), "CPU");
+                    initializeWithBackend(modelFile.getAbsolutePath(), new Backend.CPU(), visionBackend, "CPU", needsVision);
                     return true;
                 } catch (Throwable cpuErr) {
                     callback.onError(-7, "Failed to initialize LiteRT-LM Gemma 4 E4B-it: " + cpuErr.getMessage());
@@ -263,24 +300,32 @@ public class OfflineGemmaEngine implements AiEngine {
         }
     }
 
-    private void initializeWithBackend(String modelPath, Backend backend, String accelLabel) {
+    private void initializeWithBackend(
+            String modelPath,
+            Backend backend,
+            Backend visionBackend,
+            String accelLabel,
+            boolean enableVision
+    ) {
         String cacheDir = appContext.getCacheDir() != null ? appContext.getCacheDir().getAbsolutePath() : null;
         DeviceCompatibilityChecker.Report compat = DeviceCompatibilityChecker.evaluate(appContext);
         int maxTokens = compat.totalRamGb < 9.5 ? MAX_TOKENS_8GB_CLASS : MAX_TOKENS_HIGH_RAM;
+        Integer maxImages = enableVision ? 2 : null;
         EngineConfig config = new EngineConfig(
                 modelPath,
                 backend,
-                null,
+                visionBackend,
                 null,
                 maxTokens,
-                null,
+                maxImages,
                 cacheDir
         );
         Engine newEngine = new Engine(config);
         newEngine.initialize();
         this.engine = newEngine;
         this.loadedAccelerator = accelLabel;
-        notifyState(true, "Loaded in RAM (" + accelLabel + ")");
+        this.loadedWithVision = enableVision;
+        notifyState(true, "Loaded in RAM (" + accelLabel + (enableVision ? "+Vision" : "") + ")");
     }
 
     private Backend resolveBackend(String accelerator) {
@@ -301,13 +346,17 @@ public class OfflineGemmaEngine implements AiEngine {
         int start = Math.max(0, history.size() - 8);
         for (int i = start; i < history.size(); i++) {
             ChatMessage item = history.get(i);
-            if (item.getContent() == null || item.getContent().trim().isEmpty()) {
+            String body = item.getContent() == null ? "" : item.getContent().trim();
+            if (body.isEmpty() && item.getAttachmentName() != null) {
+                body = "[Attached " + item.getAttachmentName() + "]";
+            }
+            if (body.isEmpty()) {
                 continue;
             }
             if (ChatMessage.ROLE_USER.equals(item.getRole())) {
-                list.add(Message.Companion.user(item.getContent()));
+                list.add(Message.Companion.user(body));
             } else {
-                list.add(Message.Companion.model(item.getContent()));
+                list.add(Message.Companion.model(body));
             }
         }
         return list;

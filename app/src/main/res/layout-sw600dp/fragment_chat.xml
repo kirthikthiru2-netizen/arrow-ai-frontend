@@ -312,6 +312,16 @@
             android:visibility="gone">
 
             <ImageView
+                android:id="@+id/ivAttachmentThumb"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/action_attach"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/ivAttachmentIcon"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:contentDescription="@null"

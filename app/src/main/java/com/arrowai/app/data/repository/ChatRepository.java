@@ -79,6 +79,19 @@ public class ChatRepository {
             String sourceMode,
             @NonNull TurnCreatedCallback callback
     ) {
+        createTurn(existingConversationId, prompt, attachmentName, attachmentContent, null, targetModel, sourceMode, callback);
+    }
+
+    public void createTurn(
+            long existingConversationId,
+            @NonNull String prompt,
+            String attachmentName,
+            String attachmentContent,
+            String attachmentPath,
+            String targetModel,
+            String sourceMode,
+            @NonNull TurnCreatedCallback callback
+    ) {
         executors.diskIo().execute(() -> {
             long now = System.currentTimeMillis();
             long convId = existingConversationId;
@@ -98,6 +111,7 @@ public class ChatRepository {
                     "",
                     attachmentName,
                     attachmentContent,
+                    attachmentPath,
                     now,
                     false
             );
@@ -124,6 +138,7 @@ public class ChatRepository {
                     "",
                     targetModel,
                     sourceMode,
+                    null,
                     null,
                     null,
                     now + 1,
@@ -202,6 +217,7 @@ public class ChatRepository {
                 e.sourceMode,
                 e.attachmentName,
                 e.attachmentContent,
+                e.attachmentPath,
                 e.createdAt,
                 false,
                 e.bookmarked

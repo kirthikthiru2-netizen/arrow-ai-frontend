@@ -16,6 +16,18 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="12dp">
 
+        <ImageView
+            android:id="@+id/ivUserAttachmentImage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@string/action_attach"
+            android:maxWidth="240dp"
+            android:maxHeight="180dp"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tvUserAttachment"
             android:layout_width="wrap_content"

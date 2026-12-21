@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Manages Android TextToSpeech playback, Markdown sanitization, voice profile selection, and interruption.
+ * Manages Android TextToSpeech playback, Markdown sanitization, offline-capable voice selection, and interruption.
  */
 public class VoiceOutputManager implements TextToSpeech.OnInitListener {
 
@@ -75,6 +75,41 @@ public class VoiceOutputManager implements TextToSpeech.OnInitListener {
     public boolean isSpeakingMessage(long messageId) {
         Long active = speakingMessageIdLiveData.getValue();
         return active != null && active == messageId;
+    }
+
+    public boolean isOfflineVoiceReady() {
+        if (!initialized || tts == null) {
+            return false;
+        }
+        Locale target = Locale.forLanguageTag(preferences.getVoiceLanguage());
+        int availability = tts.isLanguageAvailable(target);
+        if (availability < TextToSpeech.LANG_AVAILABLE) {
+            return false;
+        }
+        try {
+            Set<Voice> voices = tts.getVoices();
+            if (voices != null) {
+                for (Voice voice : voices) {
+                    if (voice.getLocale() != null
+                            && voice.getLocale().getLanguage().equalsIgnoreCase(target.getLanguage())
+                            && !voice.isNetworkConnectionRequired()) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    public String getOfflineVoiceSummary() {
+        if (!initialized || tts == null) {
+            return "TTS: Initializing voice engine…";
+        }
+        if (isOfflineVoiceReady()) {
+            return "TTS: Offline voice pack ready (" + preferences.getVoiceLanguage() + ")";
+        }
+        return "TTS: Offline voice missing for " + preferences.getVoiceLanguage() + " (install TTS data in Android Settings)";
     }
 
     public void toggleSpeak(long messageId, String rawMarkdown) {
@@ -135,6 +170,31 @@ public class VoiceOutputManager implements TextToSpeech.OnInitListener {
         return names;
     }
 
+    public List<String> getVoiceDisplayLabels(List<String> voiceNames) {
+        if (!initialized || tts == null || voiceNames == null) {
+            return Collections.emptyList();
+        }
+        List<String> labels = new ArrayList<>(voiceNames.size());
+        try {
+            Set<Voice> voices = tts.getVoices();
+            for (String name : voiceNames) {
+                String tag = "";
+                if (voices != null) {
+                    for (Voice v : voices) {
+                        if (name.equals(v.getName())) {
+                            tag = v.isNetworkConnectionRequired() ? " (Network)" : " (Offline)";
+                            break;
+                        }
+                    }
+                }
+                labels.add(name + tag);
+            }
+        } catch (Exception e) {
+            return voiceNames;
+        }
+        return labels;
+    }
+
     public void applyPreferences() {
         if (!initialized || tts == null) {
             return;
@@ -144,19 +204,28 @@ public class VoiceOutputManager implements TextToSpeech.OnInitListener {
         tts.setSpeechRate(Math.max(0.6f, Math.min(1.8f, preferences.getVoiceSpeed())));
 
         String preferredVoice = preferences.getVoiceName();
-        if (preferredVoice != null && !preferredVoice.isEmpty()) {
-            try {
-                Set<Voice> voices = tts.getVoices();
-                if (voices != null) {
+        try {
+            Set<Voice> voices = tts.getVoices();
+            if (voices != null) {
+                if (preferredVoice != null && !preferredVoice.isEmpty()) {
                     for (Voice v : voices) {
                         if (preferredVoice.equals(v.getName())) {
                             tts.setVoice(v);
-                            break;
+                            return;
                         }
                     }
                 }
-            } catch (Exception ignored) {
+                // Default to an offline-capable voice matching the selected locale when available
+                for (Voice v : voices) {
+                    if (v.getLocale() != null
+                            && v.getLocale().getLanguage().equalsIgnoreCase(locale.getLanguage())
+                            && !v.isNetworkConnectionRequired()) {
+                        tts.setVoice(v);
+                        return;
+                    }
+                }
             }
+        } catch (Exception ignored) {
         }
     }
 

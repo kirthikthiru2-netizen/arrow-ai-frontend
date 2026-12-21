@@ -1,6 +1,7 @@
 package com.arrowai.app.data.remote;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.arrowai.app.data.remote.dto.ChatCompletionRequest;
 import com.google.gson.Gson;
@@ -49,10 +50,15 @@ public class GroqStreamClient {
     }
 
     public ProxyApiService createProxyService(@NonNull String baseUrl) {
+        return createProxyService(baseUrl, null);
+    }
+
+    public ProxyApiService createProxyService(@NonNull String baseUrl, @Nullable String authToken) {
         String normalized = normalizeBaseUrl(baseUrl);
+        OkHttpClient client = clientWithAuth(authToken);
         return new Retrofit.Builder()
                 .baseUrl(normalized)
-                .client(okHttpClient)
+                .client(client)
                 .addConverterFactory(GsonConverterFactory.create(gson))
                 .build()
                 .create(ProxyApiService.class);
@@ -63,16 +69,29 @@ public class GroqStreamClient {
             @NonNull ChatCompletionRequest requestPayload,
             @NonNull StreamListener listener
     ) {
+        streamCompletion(baseUrl, null, requestPayload, listener);
+    }
+
+    public void streamCompletion(
+            @NonNull String baseUrl,
+            @Nullable String authToken,
+            @NonNull ChatCompletionRequest requestPayload,
+            @NonNull StreamListener listener
+    ) {
         String url = normalizeBaseUrl(baseUrl) + "api/v1/chat/completions";
         String bodyJson = gson.toJson(requestPayload);
 
-        Request request = new Request.Builder()
+        Request.Builder requestBuilder = new Request.Builder()
                 .url(url)
                 .post(RequestBody.create(bodyJson, JSON_MEDIA))
-                .header("Accept", "text/event-stream")
-                .build();
+                .header("Accept", "text/event-stream");
+        String cleanToken = authToken == null ? "" : authToken.trim();
+        if (!cleanToken.isEmpty()) {
+            requestBuilder.header("Authorization", "Bearer " + cleanToken);
+            requestBuilder.header("x-arrow-key", cleanToken);
+        }
 
-        Call call = okHttpClient.newCall(request);
+        Call call = okHttpClient.newCall(requestBuilder.build());
         this.activeCall = call;
 
         try (Response response = call.execute()) {
@@ -178,6 +197,20 @@ public class GroqStreamClient {
         } catch (Exception ignored) {
             return fallback;
         }
+    }
+
+    private OkHttpClient clientWithAuth(@Nullable String authToken) {
+        String cleanToken = authToken == null ? "" : authToken.trim();
+        if (cleanToken.isEmpty()) {
+            return okHttpClient;
+        }
+        return okHttpClient.newBuilder()
+                .addInterceptor(chain -> chain.proceed(
+                        chain.request().newBuilder()
+                                .header("Authorization", "Bearer " + cleanToken)
+                                .header("x-arrow-key", cleanToken)
+                                .build()))
+                .build();
     }
 
     public static String normalizeBaseUrl(String baseUrl) {

@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.arrowai.app.util.AppExecutors;
@@ -20,10 +21,17 @@ import com.arrowai.app.util.AppExecutors;
                 LibraryItemEntity.class,
                 LibraryFolderEntity.class
         },
-        version = 1,
+        version = 2,
         exportSchema = false
 )
 public abstract class ArrowDatabase extends RoomDatabase {
+
+    public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE messages ADD COLUMN attachmentPath TEXT");
+        }
+    };
 
     private static volatile ArrowDatabase instance;
 
@@ -42,6 +50,7 @@ public abstract class ArrowDatabase extends RoomDatabase {
                                     ArrowDatabase.class,
                                     "arrow_ai.db"
                             )
+                            .addMigrations(MIGRATION_1_2)
                             .addCallback(new Callback() {
                                 @Override
                                 public void onCreate(@NonNull SupportSQLiteDatabase db) {

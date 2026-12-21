@@ -23,6 +23,7 @@ public class Stage7HybridRoutingTest {
         private final boolean shouldFail;
         private final String reply;
         private final String source;
+        String lastImagePath;
 
         FakeEngine(boolean shouldFail, String reply, String source) {
             this.shouldFail = shouldFail;
@@ -32,6 +33,12 @@ public class Stage7HybridRoutingTest {
 
         @Override
         public void generateResponse(List<ChatMessage> h, String p, String an, String ac, GenerationCallback cb) {
+            generateResponse(h, p, an, ac, null, cb);
+        }
+
+        @Override
+        public void generateResponse(List<ChatMessage> h, String p, String an, String ac, String imagePath, GenerationCallback cb) {
+            this.lastImagePath = imagePath;
             if (shouldFail) {
                 cb.onError(503, "Proxy unreachable");
             } else {
@@ -114,5 +121,32 @@ public class Stage7HybridRoutingTest {
             @Override public void onError(int code, String err) { errorOut.set(err); }
         });
         assertTrue(errorOut.get().contains("Online mode is selected"));
+    }
+
+    @Test
+    public void autoMode_preservesImageAttachmentPathDuringFallback() {
+        FakeEngine online = new FakeEngine(true, "", "Groq");
+        FakeEngine offline = new FakeEngine(false, "Described image", "Gemma");
+        HybridAiController controller = new HybridAiController(
+                online,
+                offline,
+                new HybridAiController.EnvironmentProbe() {
+                    @Override public String getRoutingMode() { return PreferencesManager.MODE_AUTO; }
+                    @Override public boolean isInternetAvailable() { return true; }
+                    @Override public boolean isOfflineModelReady() { return true; }
+                    @Override public String getOfflineUnavailableReason() { return ""; }
+                }
+        );
+
+        AtomicReference<String> result = new AtomicReference<>();
+        controller.generate(Collections.emptyList(), "Describe", "pic.jpg", "[Image]", "/tmp/pic.jpg",
+                new AiEngine.GenerationCallback() {
+                    @Override public void onStatusChanged(String s) {}
+                    @Override public void onToken(String d) {}
+                    @Override public void onCompleted(String full, String model, String src) { result.set(full); }
+                    @Override public void onError(int code, String err) { result.set("ERR:" + err); }
+                });
+        assertEquals("Described image", result.get());
+        assertEquals("/tmp/pic.jpg", offline.lastImagePath);
     }
 }

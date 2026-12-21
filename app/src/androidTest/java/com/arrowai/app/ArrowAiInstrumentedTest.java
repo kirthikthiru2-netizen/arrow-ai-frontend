@@ -43,13 +43,14 @@ public class ArrowAiInstrumentedTest {
         long now = System.currentTimeMillis();
         long convId = db.conversationDao().insert(new ConversationEntity("Test Thread", "openai/gpt-oss-20b", now, now));
         db.messageDao().insert(new MessageEntity(
-                convId, "user", "Hello Arrow", "", "", null, null, now, false));
+                convId, "user", "Hello Arrow", "", "", "photo.jpg", "[Image]", "/data/local/tmp/photo.jpg", now, false));
         db.messageDao().insert(new MessageEntity(
-                convId, "assistant", "Hi there!", "openai/gpt-oss-20b", "Online", null, null, now + 1, false));
+                convId, "assistant", "Hi there!", "openai/gpt-oss-20b", "Online", null, null, null, now + 1, false));
 
         List<MessageEntity> msgs = db.messageDao().getMessagesForConversationSync(convId);
         assertEquals(2, msgs.size());
         assertEquals("Hello Arrow", msgs.get(0).content);
+        assertEquals("/data/local/tmp/photo.jpg", msgs.get(0).attachmentPath);
         assertEquals("Hi there!", msgs.get(1).content);
         db.conversationDao().deleteAll();
     }

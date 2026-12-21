@@ -1,6 +1,7 @@
 package com.arrowai.app.ui.chat;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -113,9 +114,22 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
 
         void bind(ChatMessage msg) {
-            binding.tvUserMessage.setText(msg.getContent());
+            String displayText = (msg.getContent() == null || msg.getContent().trim().isEmpty())
+                    && AttachmentHelper.isImagePath(msg.getAttachmentPath())
+                    ? "Analyze attached image"
+                    : msg.getContent();
+            binding.tvUserMessage.setText(displayText);
             binding.tvUserMessage.setTextSize(15f * fontScale);
             binding.tvUserTime.setText(timeFormat.format(new Date(msg.getCreatedAt())));
+
+            Bitmap thumb = AttachmentHelper.decodeThumbnail(msg.getAttachmentPath(), 320);
+            if (thumb != null) {
+                binding.ivUserAttachmentImage.setVisibility(View.VISIBLE);
+                binding.ivUserAttachmentImage.setImageBitmap(thumb);
+            } else {
+                binding.ivUserAttachmentImage.setVisibility(View.GONE);
+                binding.ivUserAttachmentImage.setImageDrawable(null);
+            }
 
             if (msg.getAttachmentName() != null && !msg.getAttachmentName().trim().isEmpty()) {
                 binding.tvUserAttachment.setVisibility(View.VISIBLE);

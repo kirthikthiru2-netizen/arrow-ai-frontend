@@ -38,6 +38,7 @@ public class ChatViewModel extends AndroidViewModel {
     private final MutableLiveData<String> statusSubtitleLiveData = new MutableLiveData<>();
     private final MutableLiveData<String> pendingAttachmentName = new MutableLiveData<>(null);
     private final MutableLiveData<String> pendingAttachmentContent = new MutableLiveData<>(null);
+    private final MutableLiveData<String> pendingAttachmentPath = new MutableLiveData<>(null);
     private final MutableLiveData<Long> activeConversationId = new MutableLiveData<>(-1L);
 
     private volatile boolean stopRequested = false;
@@ -86,6 +87,10 @@ public class ChatViewModel extends AndroidViewModel {
         return pendingAttachmentName;
     }
 
+    public LiveData<String> getPendingAttachmentPath() {
+        return pendingAttachmentPath;
+    }
+
     public LiveData<Long> getActiveConversationId() {
         return activeConversationId;
     }
@@ -100,13 +105,19 @@ public class ChatViewModel extends AndroidViewModel {
     }
 
     public void setPendingAttachment(String name, String extractedContent) {
+        setPendingAttachment(name, extractedContent, null);
+    }
+
+    public void setPendingAttachment(String name, String extractedContent, String imagePath) {
         pendingAttachmentName.setValue(name);
         pendingAttachmentContent.setValue(extractedContent);
+        pendingAttachmentPath.setValue(imagePath);
     }
 
     public void clearPendingAttachment() {
         pendingAttachmentName.setValue(null);
         pendingAttachmentContent.setValue(null);
+        pendingAttachmentPath.setValue(null);
     }
 
     public void loadConversation(long conversationId) {
@@ -152,7 +163,12 @@ public class ChatViewModel extends AndroidViewModel {
         long existingConvId = activeConversationId.getValue() == null ? -1L : activeConversationId.getValue();
         String attachName = pendingAttachmentName.getValue();
         String attachContent = pendingAttachmentContent.getValue();
+        String attachPath = pendingAttachmentPath.getValue();
         clearPendingAttachment();
+
+        String promptToSend = (trimmed.isEmpty() && attachPath != null)
+                ? "Analyze this attached image."
+                : trimmed;
 
         List<ChatMessage> historySnapshot = preferences.isMemoryContextEnabled()
                 ? new ArrayList<>(getCurrentMessages())
@@ -166,9 +182,10 @@ public class ChatViewModel extends AndroidViewModel {
 
         chatRepository.createTurn(
                 existingConvId,
-                trimmed,
+                promptToSend,
                 attachName,
                 attachContent,
+                attachPath,
                 targetModel,
                 modeLabel,
                 (convId, userMsgId, assistantMsgId) -> {
@@ -179,15 +196,15 @@ public class ChatViewModel extends AndroidViewModel {
                     List<ChatMessage> current = new ArrayList<>(getCurrentMessages());
                     ChatMessage userMsg = new ChatMessage(
                             userMsgId, convId, ChatMessage.ROLE_USER,
-                            trimmed, "", "", attachName, attachContent, now, false, false);
+                            promptToSend, "", "", attachName, attachContent, attachPath, now, false, false);
                     ChatMessage assistantMsg = new ChatMessage(
                             assistantMsgId, convId, ChatMessage.ROLE_ASSISTANT,
-                            "", targetModel, modeLabel, null, null, now + 1, true, false);
+                            "", targetModel, modeLabel, null, null, null, now + 1, true, false);
                     current.add(userMsg);
                     current.add(assistantMsg);
                     messagesLiveData.setValue(current);
 
-                    streamViaActiveEngine(historySnapshot, trimmed, attachName, attachContent, convId, assistantMsg);
+                    streamViaActiveEngine(historySnapshot, promptToSend, attachName, attachContent, attachPath, convId, assistantMsg);
                 }
         );
     }
@@ -197,6 +214,7 @@ public class ChatViewModel extends AndroidViewModel {
             String prompt,
             String attachName,
             String attachContent,
+            String attachPath,
             long convId,
             ChatMessage assistantMsg
     ) {
@@ -208,6 +226,7 @@ public class ChatViewModel extends AndroidViewModel {
                 prompt,
                 attachName,
                 attachContent,
+                attachPath,
                 new AiEngine.GenerationCallback() {
                     @Override
                     public void onStatusChanged(String statusMessage) {
@@ -324,6 +343,13 @@ public class ChatViewModel extends AndroidViewModel {
         chatRepository.deleteMessage(assistantMessage.getId());
         current.remove(idx);
         messagesLiveData.setValue(current);
+        if (priorUser.getAttachmentName() != null || priorUser.getAttachmentPath() != null) {
+            setPendingAttachment(
+                    priorUser.getAttachmentName(),
+                    priorUser.getAttachmentContent(),
+                    priorUser.getAttachmentPath()
+            );
+        }
         sendUserMessage(priorUser.getContent());
     }
 

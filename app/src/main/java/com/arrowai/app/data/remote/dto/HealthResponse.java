@@ -15,6 +15,6 @@ public class HealthResponse {
     @SerializedName("groqConfigured")
     public boolean groqConfigured;
 
-    @SerializedName("envSource")
-    public String envSource;
+    @SerializedName("authRequired")
+    public boolean authRequired;
 }

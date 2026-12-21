@@ -134,7 +134,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Format: .litertlm (~3.65 GB) · Requires arm64-v8a &amp; 8+ GB RAM recommended"
+                android:text="Format: .litertlm (~3.66 GB) · Requires arm64-v8a · 12+ GB RAM recommended (8 GB experimental)"
                 android:textColor="@color/arrow_text_secondary"
                 android:textSize="12sp" />
 
@@ -240,6 +240,20 @@
                 android:background="@drawable/bg_input_composer"
                 android:hint="Backend proxy URL (e.g. http://10.0.2.2:3000/)"
                 android:inputType="textUri"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/arrow_text_primary"
+                android:textColorHint="@color/arrow_text_muted"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/etProxyAuthToken"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input_composer"
+                android:hint="Proxy auth token (optional locally, recommended in cloud)"
+                android:inputType="textPassword"
                 android:maxLines="1"
                 android:paddingHorizontal="14dp"
                 android:textColor="@color/arrow_text_primary"
@@ -396,6 +410,15 @@
                     android:textColor="@color/arrow_purple"
                     android:textSize="13sp" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvVoiceOfflineStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Checking offline speech &amp; TTS voice pack status…"
+                android:textColor="@color/arrow_text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 5. Appearance -->

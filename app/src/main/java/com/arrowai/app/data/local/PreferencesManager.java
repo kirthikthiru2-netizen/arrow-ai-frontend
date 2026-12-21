@@ -24,6 +24,7 @@ public class PreferencesManager {
     private static final String KEY_ROUTING_MODE = "routing_mode";
     private static final String KEY_ONLINE_MODEL = "online_model";
     private static final String KEY_BACKEND_URL = "backend_url";
+    private static final String KEY_PROXY_AUTH_TOKEN = "proxy_auth_token";
     private static final String KEY_VOICE_ENABLED = "voice_responses_enabled";
     private static final String KEY_VOICE_SPEED = "voice_speed";
     private static final String KEY_VOICE_LANG = "voice_language";
@@ -70,6 +71,16 @@ public class PreferencesManager {
             normalized = normalized + "/";
         }
         prefs.edit().putString(KEY_BACKEND_URL, normalized).apply();
+    }
+
+    public String getProxyAuthToken() {
+        String raw = prefs.getString(KEY_PROXY_AUTH_TOKEN, "");
+        return raw == null ? "" : raw.trim();
+    }
+
+    public void setProxyAuthToken(String token) {
+        String normalized = token == null ? "" : token.trim();
+        prefs.edit().putString(KEY_PROXY_AUTH_TOKEN, normalized).apply();
     }
 
     public boolean isVoiceResponsesEnabled() {

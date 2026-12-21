@@ -203,21 +203,34 @@ public class SettingsViewModel extends AndroidViewModel {
     public void testProxyConnection() {
         groqStatusLiveData.setValue("Checking proxy connection…");
         String baseUrl = preferences.getBackendUrl();
+        String authToken = preferences.getProxyAuthToken();
         AppExecutors.getInstance().networkIo().execute(() -> {
             try {
-                ProxyApiService api = streamClient.createProxyService(baseUrl);
+                ProxyApiService api = streamClient.createProxyService(baseUrl, authToken);
                 Response<HealthResponse> resp = api.checkHealth().execute();
                 if (!resp.isSuccessful() || resp.body() == null) {
                     groqStatusLiveData.postValue("Proxy HTTP " + resp.code());
                     return;
                 }
                 HealthResponse health = resp.body();
-                if (health.groqConfigured) {
-                    groqStatusLiveData.postValue("Connected · Groq API active (" + (health.groqConfigured ? "key pool ready" : "no key") + ")");
-                    refreshAvailableOnlineModels();
-                } else {
+                if (!health.groqConfigured) {
                     groqStatusLiveData.postValue("Proxy reachable · Configure GROQ_API_KEY/GROQ_API_KEYS on backend");
+                    return;
                 }
+                if (health.authRequired) {
+                    Response<GroqModelsResponse> modelsResp = api.listModels().execute();
+                    if (modelsResp.code() == 401) {
+                        groqStatusLiveData.postValue("Auth required (HTTP 401) · Enter matching Proxy Auth Token");
+                        return;
+                    }
+                    if (!modelsResp.isSuccessful()) {
+                        groqStatusLiveData.postValue("Proxy reachable, but model probe returned HTTP " + modelsResp.code());
+                        return;
+                    }
+                }
+                groqStatusLiveData.postValue("Connected · Groq API active ("
+                        + (health.authRequired ? "authenticated" : "dev open mode") + ")");
+                refreshAvailableOnlineModels();
             } catch (Exception e) {
                 groqStatusLiveData.postValue("Unreachable (" + (e.getMessage() == null ? "timeout" : e.getMessage()) + ")");
             }
@@ -226,9 +239,10 @@ public class SettingsViewModel extends AndroidViewModel {
 
     public void refreshAvailableOnlineModels() {
         String baseUrl = preferences.getBackendUrl();
+        String authToken = preferences.getProxyAuthToken();
         AppExecutors.getInstance().networkIo().execute(() -> {
             try {
-                ProxyApiService api = streamClient.createProxyService(baseUrl);
+                ProxyApiService api = streamClient.createProxyService(baseUrl, authToken);
                 Response<GroqModelsResponse> resp = api.listModels().execute();
                 if (resp.isSuccessful() && resp.body() != null && resp.body().data != null) {
                     List<String> ids = new ArrayList<>();

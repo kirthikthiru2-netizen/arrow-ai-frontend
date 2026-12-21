@@ -71,12 +71,23 @@ public class HybridAiController {
             String attachmentContent,
             @NonNull AiEngine.GenerationCallback callback
     ) {
+        generate(conversationHistory, userPrompt, attachmentName, attachmentContent, null, callback);
+    }
+
+    public void generate(
+            List<ChatMessage> conversationHistory,
+            String userPrompt,
+            String attachmentName,
+            String attachmentContent,
+            String attachmentImagePath,
+            @NonNull AiEngine.GenerationCallback callback
+    ) {
         String mode = probe.getRoutingMode();
         boolean hasInternet = probe.isInternetAvailable();
 
         if (PreferencesManager.MODE_OFFLINE.equals(mode)) {
             runOffline(conversationHistory, userPrompt, attachmentName, attachmentContent,
-                    null, callback);
+                    attachmentImagePath, null, callback);
             return;
         }
 
@@ -88,7 +99,8 @@ public class HybridAiController {
             }
             activeEngine = onlineEngine;
             onlineEngine.generateResponse(
-                    conversationHistory, userPrompt, attachmentName, attachmentContent, callback);
+                    conversationHistory, userPrompt, attachmentName, attachmentContent,
+                    attachmentImagePath, callback);
             return;
         }
 
@@ -96,7 +108,7 @@ public class HybridAiController {
         if (!hasInternet) {
             callback.onStatusChanged("Offline · Switching to local Gemma 4 E4B-it…");
             runOffline(conversationHistory, userPrompt, attachmentName, attachmentContent,
-                    "No internet connection detected", callback);
+                    attachmentImagePath, "No internet connection detected", callback);
             return;
         }
 
@@ -107,6 +119,7 @@ public class HybridAiController {
                 userPrompt,
                 attachmentName,
                 attachmentContent,
+                attachmentImagePath,
                 new AiEngine.GenerationCallback() {
                     @Override
                     public void onStatusChanged(String statusMessage) {
@@ -134,7 +147,7 @@ public class HybridAiController {
                         }
                         callback.onStatusChanged("Groq unavailable · Falling back to local Gemma 4 E4B-it…");
                         runOffline(conversationHistory, userPrompt, attachmentName, attachmentContent,
-                                "Groq failed (" + errorMessage + ")", callback);
+                                attachmentImagePath, "Groq failed (" + errorMessage + ")", callback);
                     }
                 }
         );
@@ -145,6 +158,7 @@ public class HybridAiController {
             String prompt,
             String attachmentName,
             String attachmentContent,
+            String attachmentImagePath,
             String priorReason,
             AiEngine.GenerationCallback callback
     ) {
@@ -157,7 +171,8 @@ public class HybridAiController {
             return;
         }
         activeEngine = offlineEngine;
-        offlineEngine.generateResponse(history, prompt, attachmentName, attachmentContent, callback);
+        offlineEngine.generateResponse(
+                history, prompt, attachmentName, attachmentContent, attachmentImagePath, callback);
     }
 
     public void stopGeneration() {
